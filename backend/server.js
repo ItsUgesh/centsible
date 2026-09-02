@@ -3,6 +3,7 @@ const express = require('express')
 const cors = require('cors')
 const cookieParser = require('cookie-parser')
 const passport = require('passport')
+const prisma = require('./src/config/db')
 const categoryRoutes = require('./src/routes/categories')
 const transactionRoutes = require('./src/routes/transactions')
 const dashboardRoutes = require('./src/routes/dashboard')
@@ -33,9 +34,14 @@ app.use('/api/categories', categoryRoutes)
 app.use('/api/transactions', transactionRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 
-// Health check
-app.get('/', (req, res) => {
-  res.json({ message: '✅ Centsible API is running' })
+// Health check — queries DB on each ping to keep both Render and Supabase active 24/7
+app.get('/', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    res.json({ status: 'ok', message: '✅ Centsible API and Database are active' })
+  } catch (err) {
+    res.json({ status: 'ok', message: '✅ Centsible API is running' })
+  }
 })
 
 app.listen(PORT, () => {
