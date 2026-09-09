@@ -99,9 +99,10 @@ const getByMonth = async (req, res) => {
 const getPrediction = async (req, res) => {
   try {
     const userId = req.user.userId
-    const monthlyTotals = []
+    const last3MonthsExpenses = []
 
-    for (let i = 5; i >= 1; i--) {
+    // Look at the past 3 completed months (1 month ago, 2 months ago, 3 months ago)
+    for (let i = 3; i >= 1; i--) {
       const date = new Date()
       date.setMonth(date.getMonth() - i)
       const start = new Date(date.getFullYear(), date.getMonth(), 1)
@@ -109,17 +110,35 @@ const getPrediction = async (req, res) => {
 
       const result = await prisma.transaction.aggregate({
         where: { userId, type: 'expense', date: { gte: start, lte: end } },
-        _sum: { amount: true }
+        _sum: { amount: true },
+        _count: { id: true }
       })
 
-      monthlyTotals.push(Number(result._sum.amount || 0))
+      const total = Number(result._sum.amount || 0)
+      const count = result._count.id || 0
+
+      // Only count if this month actually had expense transactions recorded
+      if (count > 0 && total > 0) {
+        last3MonthsExpenses.push(total)
+      }
     }
 
-    // Moving average of last 3 months
-    const last3 = monthlyTotals.slice(-3)
-    const prediction = last3.reduce((sum, val) => sum + val, 0) / last3.length
+    // Only activate prediction if user has recorded expenses in all 3 past months
+    if (last3MonthsExpenses.length < 3) {
+      return res.json({
+        prediction: null,
+        monthsRecorded: last3MonthsExpenses.length,
+        requiredMonths: 3
+      })
+    }
 
-    res.json({ prediction: Math.round(prediction * 100) / 100 })
+    const prediction = last3MonthsExpenses.reduce((sum, val) => sum + val, 0) / 3
+
+    res.json({
+      prediction: Math.round(prediction * 100) / 100,
+      monthsRecorded: 3,
+      requiredMonths: 3
+    })
   } catch (err) {
     res.status(500).json({ error: 'Server error' })
   }
