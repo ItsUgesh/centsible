@@ -63,13 +63,13 @@ const getByCategory = async (req, res) => {
 const getByMonth = async (req, res) => {
   try {
     const userId = req.user.userId
+    const now = new Date()
     const months = []
 
     for (let i = 5; i >= 0; i--) {
-      const date = new Date()
-      date.setMonth(date.getMonth() - i)
-      const start = new Date(date.getFullYear(), date.getMonth(), 1)
-      const end = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59)
+      // Build from day 1 so the 29th-31st can't roll over into the wrong month
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59)
 
       const [income, expense] = await Promise.all([
         prisma.transaction.aggregate({
@@ -99,14 +99,14 @@ const getByMonth = async (req, res) => {
 const getPrediction = async (req, res) => {
   try {
     const userId = req.user.userId
+    const now = new Date()
     const last3MonthsExpenses = []
 
     // Look at the past 3 completed months (1 month ago, 2 months ago, 3 months ago)
     for (let i = 3; i >= 1; i--) {
-      const date = new Date()
-      date.setMonth(date.getMonth() - i)
-      const start = new Date(date.getFullYear(), date.getMonth(), 1)
-      const end = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59)
+      // Build from day 1 so the 29th-31st can't roll over into the wrong month
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59)
 
       const result = await prisma.transaction.aggregate({
         where: { userId, type: 'expense', date: { gte: start, lte: end } },
