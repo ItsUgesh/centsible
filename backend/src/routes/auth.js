@@ -23,6 +23,7 @@ const {
 } = require('../middleware/validate')
 const rateLimit = require('express-rate-limit')
 const prisma = require('../config/db')
+const { authCookieOptions } = require('../config/cookie')
 const passport = require('passport')
 require('../config/passport')
 
@@ -84,9 +85,7 @@ router.get('/google/callback',
     )
 
     res.cookie('token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      ...authCookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000
     })
 

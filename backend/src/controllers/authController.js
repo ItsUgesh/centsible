@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const crypto = require('crypto')
 const prisma = require('../config/db')
+const { authCookieOptions } = require('../config/cookie')
 const { sendVerificationEmail, sendPasswordResetEmail, sendGoogleAccountNoticeEmail } = require('../services/emailService')
 
 // Helper — creates JWT and sets it as a cookie
@@ -13,9 +14,7 @@ const sendToken = (res, user) => {
   )
 
   res.cookie('token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    ...authCookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
   })
 
@@ -111,7 +110,7 @@ const login = async (req, res) => {
 
 // POST /api/auth/logout
 const logout = (req, res) => {
-  res.clearCookie('token')
+  res.clearCookie('token', authCookieOptions)
   res.json({ message: 'Logged out' })
 }
 
