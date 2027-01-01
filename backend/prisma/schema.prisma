@@ -21,6 +21,7 @@ model User {
   resetPasswordExpires    DateTime?
   createdAt               DateTime      @default(now())
   transactions            Transaction[]
+  categories              Category[]
 }
 
 model Category {
@@ -29,7 +30,12 @@ model Category {
   icon         String?
   color        String?
   isDefault    Boolean       @default(true)
+  userId       String?
   transactions Transaction[]
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Transaction {

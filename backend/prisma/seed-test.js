@@ -18,7 +18,7 @@ async function main() {
     process.exit(1)
   }
 
-  const categories = await prisma.category.findMany({ take: 6 })
+  const categories = await prisma.category.findMany({ where: { isDefault: true }, orderBy: { id: 'asc' }, take: 6 })
   if (categories.length === 0) {
     console.error('❌  No categories found. Run npm run seed first.')
     process.exit(1)

@@ -1,5 +1,14 @@
 const prisma = require('../config/db')
 
+// Helper — a user may only use default categories or their own
+const canUseCategory = async (categoryId, userId) => {
+  if (!categoryId) return true
+  const category = await prisma.category.findFirst({
+    where: { id: parseInt(categoryId), OR: [{ isDefault: true }, { userId }] }
+  })
+  return Boolean(category)
+}
+
 // GET /api/transactions
 const getTransactions = async (req, res) => {
   try {
@@ -44,6 +53,9 @@ const createTransaction = async (req, res) => {
     if (!['income', 'expense'].includes(type)) {
       return res.status(400).json({ error: 'Type must be income or expense' })
     }
+    if (!(await canUseCategory(categoryId, userId))) {
+      return res.status(400).json({ error: 'Invalid category' })
+    }
 
     const transaction = await prisma.transaction.create({
       data: {
@@ -76,6 +88,10 @@ const updateTransaction = async (req, res) => {
     })
     if (!existing) {
       return res.status(404).json({ error: 'Transaction not found' })
+    }
+
+    if (!(await canUseCategory(categoryId, userId))) {
+      return res.status(400).json({ error: 'Invalid category' })
     }
 
     const transaction = await prisma.transaction.update({
