@@ -45,11 +45,29 @@ const forgotPasswordLimiter = rateLimit({
   legacyHeaders: false
 })
 
-router.post('/register', validate(registerSchema), register)
+// Rate limiter — 10 registration attempts per 15 minutes
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many sign up attempts. Please try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+// Rate limiter — 5 verification emails per 15 minutes
+const resendVerificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many verification email requests. Please try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+router.post('/register', registerLimiter, validate(registerSchema), register)
 router.post('/login', loginLimiter, validate(loginSchema), login)
 router.post('/logout', logout)
 router.post('/verify-email', verifyEmail)
-router.post('/resend-verification', resendVerification)
+router.post('/resend-verification', resendVerificationLimiter, resendVerification)
 router.post('/forgot-password', forgotPasswordLimiter, validate(forgotPasswordSchema), forgotPassword)
 router.post('/reset-password', validate(resetPasswordSchema), resetPassword)
 router.put('/profile', authGuard, validate(profileSchema), updateProfile)
