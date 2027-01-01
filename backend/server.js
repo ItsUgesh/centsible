@@ -34,13 +34,22 @@ app.use('/api/categories', categoryRoutes)
 app.use('/api/transactions', transactionRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 
-// Health check — queries DB on each ping to keep both Render and Supabase active 24/7
-app.get('/', async (req, res) => {
+// Liveness check: pinged every 10 min to keep the Render instance awake.
+// It doesn't touch the database, so a Supabase problem can't make this ping fail.
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', message: '✅ Centsible API is running' })
+})
+
+// Database check: pinged a few times a day so Supabase sees real queries.
+// It returns 503 when the query fails, so the cron service reports the outage.
+app.get('/health/db', async (req, res) => {
+  res.set('Cache-Control', 'no-store')
   try {
-    await prisma.$queryRaw`SELECT 1`
-    res.json({ status: 'ok', message: '✅ Centsible API and Database are active' })
+    await prisma.user.findFirst({ select: { id: true } })
+    res.json({ status: 'ok', database: 'up' })
   } catch (err) {
-    res.json({ status: 'ok', message: '✅ Centsible API is running' })
+    console.error('Database health check failed:', err.message)
+    res.status(503).json({ status: 'error', database: 'down' })
   }
 })
 
